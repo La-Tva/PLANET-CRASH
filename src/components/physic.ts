@@ -1,4 +1,4 @@
-import { Vector3, HavokPlugin, PhysicsAggregate, PhysicsShapeType, Color4, ActionManager, ExecuteCodeAction, Color3, StandardMaterial } from "@babylonjs/core";
+import { Vector3, HavokPlugin, PhysicsAggregate, PhysicsShapeType } from "@babylonjs/core";
 import HavokPhysics from "@babylonjs/havok";
 import { scene } from "./init";
 import { ground } from "./base";

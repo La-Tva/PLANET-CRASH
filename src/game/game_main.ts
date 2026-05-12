@@ -16,13 +16,10 @@ const inputMap: any = {};
 window.addEventListener("keydown", (e) => inputMap[e.key.toLowerCase()] = true);
 window.addEventListener("keyup", (e) => inputMap[e.key.toLowerCase()] = false);
 
-const guideLine = (import("./world").then(() => {
-    // Initialisé plus bas pour éviter circularité si besoin, 
-    // mais ici on peut le faire car game_main est le point d'entrée.
-}));
+// Initialisation du guide
 
 // DÉPLACEMENT DE LA LOGIQUE DE DUST DANS LE RENDER LOOP DIRECTEMENT
-import { ParticleSystem, Texture, Color4, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
+import { ParticleSystem, Texture, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 const guide = MeshBuilder.CreateCylinder("guideLine", { height: 1, diameter: 0.1 }, scene);
 const guideMat = new StandardMaterial("guideMat", scene);
 guideMat.emissiveColor = new Color3(1, 0.5, 0); guideMat.alpha = 0.5;

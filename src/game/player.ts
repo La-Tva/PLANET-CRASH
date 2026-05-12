@@ -1,4 +1,4 @@
-import { MeshBuilder, Vector3, StandardMaterial, Color3, PhysicsAggregate, PhysicsShapeType, Mesh, Ray, Quaternion, ParticleSystem, Texture, Color4 } from "@babylonjs/core";
+import { MeshBuilder, Vector3, StandardMaterial, Color3, PhysicsAggregate, PhysicsShapeType, Ray, Quaternion, ParticleSystem, Texture, Color4 } from "@babylonjs/core";
 import { scene, shadowGenerator } from "./init";
 import { gameState } from "./state";
 

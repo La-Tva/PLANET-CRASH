@@ -1,4 +1,4 @@
-import { camera, canvas } from "./init";
+
 import { startCrashIntro } from "./animations";
 import { gameState } from "./state";
 import { injectStyles } from "./ui_styles";
