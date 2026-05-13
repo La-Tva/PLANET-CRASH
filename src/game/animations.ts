@@ -1,34 +1,8 @@
-import { Vector3, ParticleSystem, Texture, Color4, PhysicsMotionType } from "@babylonjs/core";
-import { scene } from "./init";
+import { Vector3, PhysicsMotionType } from "@babylonjs/core";
 import { shipCore } from "./world";
 import { player, playerAgg } from "./player";
 import { gameState } from "./state";
 
-export const createFireEffect = () => {
-    const ps = new ParticleSystem("fire", 1000, scene);
-    ps.particleTexture = new Texture("https://www.babylonjs-playground.com/textures/flare.png", scene);
-    ps.emitter = shipCore;
-    ps.minEmitBox = new Vector3(-1, -3, -1);
-    ps.maxEmitBox = new Vector3(1, -3, 1);
-    ps.color1 = new Color4(1, 0.5, 0, 1);
-    ps.color2 = new Color4(1, 0.2, 0, 1);
-    ps.direction1 = new Vector3(0, -1, 0);
-    ps.minSize = 0.5; ps.maxSize = 2.0;
-    ps.emitRate = 500;
-    ps.start();
-    return ps;
-};
-
-export const createWeldEffect = (pos: Vector3) => {
-    const ps = new ParticleSystem("weld", 100, scene);
-    ps.particleTexture = new Texture("https://www.babylonjs-playground.com/textures/flare.png", scene);
-    ps.emitter = pos;
-    ps.color1 = new Color4(1, 0.9, 0.2, 1);
-    ps.color2 = new Color4(1, 0.4, 0, 1);
-    ps.minSize = 0.1; ps.maxSize = 0.4;
-    ps.targetStopDuration = 0.4;
-    ps.start();
-};
 
 export const startCrashIntro = (callback: () => void) => {
     gameState.crashing = true;
@@ -37,9 +11,6 @@ export const startCrashIntro = (callback: () => void) => {
     player.isVisible = false;
     shipCore.position = new Vector3(0, 60, 0); 
     shipCore.rotation = new Vector3(Math.random(), Math.random(), Math.random());
-    const trail = createFireEffect();
-    trail.emitter = shipCore;
-    trail.targetStopDuration = 3;
     import("./init").then(m => {
         m.camera.lockedTarget = shipCore;
     });
@@ -57,15 +28,6 @@ export const updateAnimations = () => {
             shipCore.position.y = 3.2;
             shipCore.rotation = new Vector3(0, 0, 0.4); 
             gameState.crashing = false;
-            createWeldEffect(shipCore.getAbsolutePosition()); 
-            const impactPS = new ParticleSystem("impact", 1000, scene);
-            impactPS.particleTexture = new Texture("https://www.babylonjs-playground.com/textures/flare.png", scene);
-            impactPS.emitter = shipCore.position.clone();
-            impactPS.minEmitBox = new Vector3(-10, 0, -10);
-            impactPS.maxEmitBox = new Vector3(10, 2, 10);
-            impactPS.color1 = new Color4(0.4, 0.3, 0.2, 1);
-            impactPS.targetStopDuration = 1.0;
-            impactPS.start();
 
             import("./init").then(m => {
                 const cam = m.camera;
@@ -92,15 +54,22 @@ export const updateAnimations = () => {
         }
     }
 
+    // SÉQUENCE DE DÉCOLLAGE
+    // Cette partie est exécutée à chaque frame tant que gameState.takingOff est true.
+    // On monte le vaisseau de 0.2 unité par frame (environ 12m/s)
+    // et on fait suivre la caméra automatiquement.
     if (gameState.takingOff) {
-        shipCore.position.y += 0.2;
+        shipCore.position.y += 0.2; // Le vaisseau monte progressivement
+        
         import("./init").then(m => {
-            m.camera.lockedTarget = shipCore;
-            m.camera.radius = 20;
+            m.camera.lockedTarget = shipCore; // La caméra suit le vaisseau qui s'envole
+            m.camera.radius = 20; // On éloigne la caméra pour un effet cinématique
         });
+        
+        // Quand le vaisseau atteint la hauteur 60 (hors de vue), la mission est validée
         if (shipCore.position.y > 60) {
-            gameState.takingOff = false;
-            import("./ui").then(m => m.showVictory());
+            gameState.takingOff = false; // On arrête la séquence
+            import("./ui").then(m => m.showVictory()); // On affiche l'écran de victoire
         }
     }
 };

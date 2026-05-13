@@ -1,5 +1,4 @@
 
-import { startCrashIntro } from "./animations";
 import { gameState } from "./state";
 import { injectStyles } from "./ui_styles";
 import { startTimer } from "./ui_hud";
@@ -22,7 +21,7 @@ uiContainer.innerHTML = `
         <div id="todo-Fuel" class="todo-item">● Réservoir H-P</div>
     </div>
     
-    <div id="boost-container"><div id="boost-bar"></div></div>
+    <!-- Boost supprimé -->
     
     <div id="start-overlay">
         <div id="bg-image"></div>
@@ -53,18 +52,7 @@ uiContainer.innerHTML = `
         </div>
     </div>
 
-    <div id="oxygen-container">
-        <div id="oxy-label">O2</div>
-        <div id="oxy-bg"><div id="oxy-bar"></div></div>
-        <div id="oxy-percent">100%</div>
-    </div>
-
-    <div id="death-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:radial-gradient(circle, transparent 0%, rgba(0,0,0,0.9) 100%); z-index:2000; backdrop-filter:blur(5px); flex-direction:column; justify-content:center; align-items:center;">
-        <h1 style="color:#ff3333; font-size:48px; text-shadow:0 0 20px #ff0000; margin-bottom:10px;">ASPHYXIE</h1>
-        <p style="color:#fff; font-size:18px; margin-bottom:30px;">SIGNAL VITAL PERDU... OXYGÈNE ÉPUISÉ.</p>
-        <button class="btn-game" onclick="window.location.reload()">RÉESSAYER</button>
-    </div>
-
+    <!-- Oxygène et mort supprimés -->
     <div id="end-overlay">
         <div class="glass-panel">
             <h1 style="color: #f1c40f; margin: 0 0 10px 0;">MISSION RÉUSSIE</h1>
@@ -127,15 +115,15 @@ const isAutoStart = urlParams.get("autoStart") === "true";
 
 const handleStart = () => {
     startOverlay.style.display = "none";
-    startCrashIntro(() => {
-        gameState.gameStarted = true;
-        import("./init").then(m => m.camera.attachControl(m.canvas, true));
-        startTimer();
-        const todo = document.getElementById("todo-list");
-        if (todo) todo.style.display = "block";
-        const oxy = document.getElementById("oxygen-container");
-        if (oxy) oxy.style.display = "flex";
+    gameState.gameStarted = true;
+    import("./init").then(m => {
+        m.camera.attachControl(m.canvas, true);
+        import("./player").then(p => { m.camera.lockedTarget = p.player; });
     });
+    startTimer();
+    const todo = document.getElementById("todo-list");
+    if (todo) todo.style.display = "block";
+
 };
 
 document.getElementById("btn-play")?.addEventListener("click", handleStart);
@@ -161,10 +149,6 @@ document.querySelectorAll(".color-opt").forEach(opt => {
     });
 });
 
-export const showDeathOverlay = () => {
-    const overlay = document.getElementById("death-overlay");
-    if (overlay) overlay.style.display = "flex";
-};
 
 export const showVictory = () => {
     gameState.isGameFinished = true;

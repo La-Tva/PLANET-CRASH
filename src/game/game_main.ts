@@ -5,10 +5,9 @@ import { holes, shipCore } from "./world";
 import { parts } from "./parts";
 import { updateTimer } from "./ui";
 import { gameState } from "./state";
-import { updateAnimations, createFireEffect, createWeldEffect } from "./animations";
+import { updateAnimations } from "./animations";
 
-let oxygen = 100;
-const totalOxygenTime = 180;
+
 let fixedCount = 0;
 const inputMap: any = {};
 
@@ -16,51 +15,27 @@ const inputMap: any = {};
 window.addEventListener("keydown", (e) => inputMap[e.key.toLowerCase()] = true);
 window.addEventListener("keyup", (e) => inputMap[e.key.toLowerCase()] = false);
 
-// Initialisation du guide
 
-// DÉPLACEMENT DE LA LOGIQUE DE DUST DANS LE RENDER LOOP DIRECTEMENT
-import { ParticleSystem, Texture, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
-const guide = MeshBuilder.CreateCylinder("guideLine", { height: 1, diameter: 0.1 }, scene);
-const guideMat = new StandardMaterial("guideMat", scene);
-guideMat.emissiveColor = new Color3(1, 0.5, 0); guideMat.alpha = 0.5;
-guide.material = guideMat; guide.isVisible = false; guide.isPickable = false;
-
-let dust: ParticleSystem;
-scene.onBeforeRenderObservable.addOnce(() => {
-    dust = new ParticleSystem("dust", 100, scene);
-    dust.particleTexture = new Texture("https://www.babylonjs-playground.com/textures/flare.png", scene);
-    dust.emitter = player; dust.minSize = 0.1; dust.maxSize = 0.3;
-    dust.emitRate = 0; dust.start();
-});
 
 scene.onBeforeRenderObservable.add(() => {
-    if (dust) {
-        const velocity = playerAgg.body.getLinearVelocity();
-        dust.emitRate = velocity.length() > 0.5 ? 30 : 0;
-    }
     updateTimer();
     updateAnimations();
     
     if (gameState.gameStarted && !gameState.crashing && !gameState.takingOff && !gameState.isGameFinished) {
         updatePlayer(inputMap);
         
-        // SURVIE OXYGÈNE
-        const deltaTime = scene.getEngine().getDeltaTime() / 1000;
-        oxygen -= (100 / totalOxygenTime) * deltaTime;
-        import("./ui").then(m => m.updateOxygen(oxygen));
 
-        if (oxygen <= 0) {
-            oxygen = 0; gameState.isGameFinished = true;
-            import("./ui").then(m => m.showDeathOverlay());
-        }
     }
 
+    // PHASE D'EMBARQUEMENT : Déclenchement du décollage
+    // Après les 4 réparations, gameState.waitingForBoarding passe à true.
+    // On attend que le joueur retourne près du vaisseau (distance < 4m)
+    // pour lancer automatiquement la séquence de décollage.
     if (gameState.waitingForBoarding && !gameState.takingOff) {
         if (Vector3.Distance(player.position, shipCore.position) < 4) {
             gameState.waitingForBoarding = false;
-            player.isVisible = false; player.setEnabled(false);
-            gameState.takingOff = true;
-            createFireEffect();
+            player.isVisible = false; player.setEnabled(false); // On cache le joueur : il est à bord !
+            gameState.takingOff = true; // On active la séquence de décollage dans updateAnimations()
         }
     }
 
@@ -76,49 +51,54 @@ scene.onBeforeRenderObservable.add(() => {
             }
         });
 
-        // Ligne de guidage
-        let activePart = parts.find(p => p.picked && !p.fixed);
-        if (activePart) {
-            const hole = holes.find(h => h.type === activePart.type && scene.getMeshByName(h.name));
-            const targetMesh = hole ? scene.getMeshByName(hole.name) : null;
-            if (targetMesh) {
-                const start = player.position.add(new Vector3(0, 1, 0));
-                const end = targetMesh.getAbsolutePosition();
-                guide.isVisible = true;
-                guide.scaling.y = Vector3.Distance(start, end);
-                guide.position = Vector3.Center(start, end);
-                guide.lookAt(end); guide.rotate(Vector3.Right(), Math.PI / 2);
-            } else guide.isVisible = false;
-        } else guide.isVisible = false;
 
-        // Ramassage et Fixation
+        // RAMASSAGE ET FIXATION (Mécanique principale expliquée pour la soutenance)
         parts.forEach(part => {
-            if (part.fixed) return;
+            if (part.fixed) return; // Si la pièce est déjà réparée, on passe à la suivante
+
+            // 1. LE RAMASSAGE (Automatique par proximité)
+            // On calcule la distance absolue entre le joueur et la pièce. S'il est à moins de 2 mètres :
             if (Vector3.Distance(part.mesh.getAbsolutePosition(), player.position) < 2 && !part.picked) {
-                part.picked = true; part.mesh.setParent(player);
-                part.mesh.position = new Vector3(0, 2.5, 0);
-                part.agg.body.setMotionType(PhysicsMotionType.STATIC);
+                part.picked = true; 
+                part.mesh.setParent(player); // On "colle" la pièce au joueur pour qu'elle le suive
+                part.mesh.position = new Vector3(0, 2.5, 0); // On la soulève virtuellement sur son dos
+                part.agg.body.setMotionType(PhysicsMotionType.STATIC); // On désactive sa gravité pour qu'elle ne tombe plus
             }
+
+            // 2. LA RÉPARATION SUR LE VAISSEAU
             if (part.picked) {
-                holes.forEach(hole => {
+                holes.forEach(hole => { // On boucle sur les emplacements vides du vaisseau
                     const holeMesh = scene.getMeshByName(hole.name);
+                    
+                    // Si le trou existe, que c'est le bon type de pièce, et que le joueur est assez proche (4m) :
                     if (holeMesh && hole.type === part.type && Vector3.Distance(player.position, holeMesh.getAbsolutePosition()) < 4) {
-                        part.picked = false; part.fixed = true;
-                        part.mesh.setParent(shipCore); part.mesh.position = holeMesh.position.clone();
                         
+                        part.picked = false; 
+                        part.fixed = true; // Mise à jour de l'état logique
+                        
+                        // On détache la pièce du joueur et on la clipse au vaisseau exactement au niveau du trou
+                        part.mesh.setParent(shipCore); 
+                        part.mesh.position = holeMesh.position.clone(); 
+                        
+                        // Application de la bonne rotation selon le type de la pièce
                         if (part.type === "Wing") part.mesh.rotation = Vector3.Zero();
                         else if (part.type === "Engine") part.mesh.rotation = new Vector3(Math.PI / 2, 0, 0);
                         else if (part.type === "FuelTank") part.mesh.rotation = Vector3.Zero();
 
+                        // On détruit l'emplacement transparent et sa flèche car ils ne servent plus
                         holeMesh.dispose();
                         const arrow = scene.getMeshByName(hole.name + "Arrow");
                         if (arrow) arrow.dispose();
-                        createWeldEffect(part.mesh.getAbsolutePosition());
                         
+
+                        // Mise à jour de la to-do list dans l'interface (HTML/DOM)
                         import("./ui").then(m => m.markItemDone(hole.name.replace("Slot", "")));
+                        
+                        // 3. VÉRIFICATION DE FIN DE MISSION
                         fixedCount++;
-                        if (fixedCount === 4) {
+                        if (fixedCount === 4) { // Si les 4 pièces sont réparées
                             gameState.waitingForBoarding = true;
+                            // On pousse le joueur en arrière pour faire un petit effet "cinématique"
                             const push = player.position.subtract(shipCore.position).normalize();
                             playerAgg.body.setLinearVelocity(new Vector3(push.x * 12, 6, push.z * 12));
                             import("./ui").then(m => m.showBoardingMessage());
@@ -130,4 +110,3 @@ scene.onBeforeRenderObservable.add(() => {
     }
 });
 
-export { startCrashIntro } from "./animations";

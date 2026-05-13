@@ -1,5 +1,11 @@
-import { MeshBuilder, Vector3, StandardMaterial, Color3, PhysicsAggregate, PhysicsShapeType, ActionManager, ExecuteCodeAction, Mesh } from "@babylonjs/core";
+import { MeshBuilder, Vector3, StandardMaterial, Color3, PhysicsAggregate, PhysicsShapeType, Mesh } from "@babylonjs/core";
 import { scene, shadowGenerator } from "./init";
+
+// ==========================================
+// 🔧 PARTS.TS : GESTION DES PIÈCES DU VAISSEAU
+// Ce fichier s'occupe de la création 3D des pièces 
+// de réparation (Moteur, Ailes, Réservoir) et de leur physique.
+// ==========================================
 
 export interface GamePart {
     mesh: Mesh;
@@ -11,9 +17,7 @@ export interface GamePart {
 
 export const parts: GamePart[] = [];
 
-// MATÉRIAUX INDUSTRIELS
-const crateMat = new StandardMaterial("crateMat", scene);
-crateMat.diffuseColor = new Color3(0.5, 0.3, 0.1);
+
 
 const armorMat = new StandardMaterial("armorMat", scene);
 armorMat.diffuseColor = new Color3(0.5, 0.5, 0.55); // Même que le vaisseau
@@ -28,21 +32,9 @@ pipeMat.diffuseColor = new Color3(0.8, 0.1, 0.1); // Rouge câbles
 const glowMat = new StandardMaterial("glowMat", scene);
 glowMat.emissiveColor = new Color3(1, 0.3, 0);
 
-const createCrate = (pos: Vector3, type: string) => {
-    const crate = MeshBuilder.CreateBox(`crate_${type}`, { size: 1.5 }, scene);
-    crate.position = pos;
-    crate.material = crateMat;
-    shadowGenerator.addShadowCaster(crate);
-    const agg = new PhysicsAggregate(crate, PhysicsShapeType.BOX, { mass: 10, friction: 0.5 }, scene);
 
-    crate.actionManager = new ActionManager(scene);
-    crate.actionManager.registerAction(new ExecuteCodeAction(ActionManager.OnPickTrigger, () => {
-        crate.dispose();
-        agg.dispose();
-        spawnIndustrialPart(pos, type);
-    }));
-};
-
+// 2. FONCTION DE GÉNÉRATION DES PIÈCES
+// Cette fonction crée le mesh visuel selon le "type" demandé (Engine, Wing, FuelTank)
 const spawnIndustrialPart = (pos: Vector3, type: string) => {
     let mesh: Mesh;
     if (type === "Engine") {
@@ -79,11 +71,13 @@ const spawnIndustrialPart = (pos: Vector3, type: string) => {
     parts.push({ mesh, agg, type, picked: false, fixed: false });
 };
 
+// 3. INITIALISATION
+// Appelée au démarrage pour placer les 4 pièces sur la carte
 export const initParts = () => {
-    createCrate(new Vector3(50, 0.75, 25), "Engine");      // Est
-    createCrate(new Vector3(-10, 0.75, 50), "Wing");      // Nord
-    createCrate(new Vector3(-50, 0.75, -10), "Wing");     // Ouest
-    createCrate(new Vector3(10, 0.75, -50), "FuelTank");   // Sud
+    spawnIndustrialPart(new Vector3(50, 0.75, 25), "Engine");      // Est
+    spawnIndustrialPart(new Vector3(-10, 0.75, 50), "Wing");      // Nord
+    spawnIndustrialPart(new Vector3(-50, 0.75, -10), "Wing");     // Ouest
+    spawnIndustrialPart(new Vector3(10, 0.75, -50), "FuelTank");   // Sud
 };
 
 initParts();

@@ -9,24 +9,7 @@ export const startTimer = () => {
     }
 };
 
-export const updateOxygen = (percent: number) => {
-    const bar = document.getElementById("oxy-bar");
-    const text = document.getElementById("oxy-percent");
-    if (bar && text) {
-        bar.style.height = `${percent}%`;
-        text.innerText = `${Math.ceil(percent)}%`;
-        if (percent < 25) {
-            bar.style.background = "#ff3333";
-            text.style.color = "#ff3333";
-        } else if (percent < 50) {
-            bar.style.background = "#f1c40f";
-            text.style.color = "#f1c40f";
-        } else {
-            bar.style.background = "#00ff88";
-            text.style.color = "#00ff88";
-        }
-    }
-};
+
 
 export const markItemDone = (id: string) => {
     const item = document.getElementById(`todo-${id}`);
@@ -47,11 +30,7 @@ export const updateTimer = () => {
     const timerDisplay = document.getElementById("timer-display");
     if (!timerDisplay) return;
 
-    // Update Boost Bar (Dynamic Import for player to avoid cycle)
-    import("./player").then(p => {
-        const bar = document.getElementById("boost-bar");
-        if (bar) bar.style.width = `${p.boostFuel}%`;
-    });
+    // Jauge de boost supprimée pour simplifier le HUD
 
     const diff = Date.now() - startTime;
     const ms = Math.floor((diff % 1000) / 10);
